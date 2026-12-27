@@ -2,7 +2,9 @@
 
 **Can you trust this A/B test result?** Second Look checks a result for the common ways tests mislead, then says what to do next.
 
-Live: https://second-look-sh8ubham.vercel.app
+Live: https://second-look-five-orpin.vercel.app
+
+![Second Look explaining why a result is not a win yet](docs/screenshot.jpg)
 
 ## The problem
 
