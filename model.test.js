@@ -50,3 +50,17 @@ test('each verdict is reachable', () => {
   assert.equal(v({ nA: 40000, cA: 4000, nB: 40000, cB: 4010 }), 'ruled-out');
   assert.equal(v({ nA: 1000, cA: 100, nB: 1000, cB: 106 }), 'unclear');
 });
+
+import { parsePaste, problem, changedMind } from './model.js';
+test('pasted dashboard numbers are read in common layouts', () => {
+  const want = { nA: 16000, cA: 1600, nB: 16100, cB: 1715 };
+  for (const t of ['Control 16,000 1,600 10.0%\nVariant 16,100 1,715 10.65%', '16000\t1600\n16100\t1715', 'A: 1600 of 16000 (10%)\nB: 1715 of 16100 (+6.5%)']) assert.deepEqual(parsePaste(t), want, t);
+  assert.equal(parsePaste('16000 1600'), null); assert.equal(parsePaste('hello'), null);
+});
+test('form problems name the field to fix', () => {
+  const ok = { nA: 100, cA: 10, nB: 100, cB: 12, baseline: 10, lift: 10, splitB: 50, looks: 1, success: 20 };
+  assert.equal(problem(ok), null); assert.equal(problem({ ...ok, cB: 100 }).field, 'cB'); assert.equal(problem({ ...ok, looks: NaN }).field, 'looks');
+});
+test('changed mind only when the check disagrees', () => {
+  assert.equal(changedMind('ship', 'ship'), false); assert.equal(changedMind('ship', 'peeked'), true); assert.equal(changedMind('unsure', 'ship'), false); assert.equal(changedMind('drop', 'ruled-out'), false);
+});

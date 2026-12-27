@@ -4,72 +4,100 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Second Look: can you trust this A/B test result?</title>
-<meta name="description" content="Check an A/B test for uneven splits, early peeking, low power and false alarms before you act on it.">
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='13' cy='13' r='9' fill='%23FFE45C' stroke='%231B2A6B' stroke-width='4'/><path d='M20 20l9 9' stroke='%231B2A6B' stroke-width='5'/></svg>">
+<meta name="description" content="Paste an A/B test result and find out whether to ship it, rerun it or drop it. Free, with no sign-up.">
+<meta name="theme-color" content="#2a1fd1">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='13' cy='13' r='9' fill='%23FFE14A' stroke='%232a1fd1' stroke-width='4'/><path d='M20 20l9 9' stroke='%232a1fd1' stroke-width='5'/></svg>">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header><h1>Second Look</h1><p>For product managers about to act on an A/B test. Enter the result and see whether it holds up.</p></header>
-<main>
-  <section class="read" aria-live="polite">
-    <p class="claim" id="claim"></p>
-    <p class="answer"><mark id="verdict"></mark></p>
-    <p class="why" id="why"></p>
+<div class="stage" id="stage">
+  <header>
+    <a class="logo" href="/">Second Look</a>
+    <nav aria-label="Main"><button type="button" id="nav-check" aria-pressed="true">Check a test</button><button type="button" id="nav-mine" aria-pressed="false">My tests <span id="count"></span></button></nav>
+  </header>
+  <section id="result" aria-labelledby="verdict">
+    <p id="context" class="context"></p>
+    <div><p id="claim" class="claim"></p><h1><mark id="verdict"></mark></h1><p id="why" class="why"></p></div>
+    <div class="cta"><button type="button" class="sun" id="own">Check my own test</button><button type="button" class="ghost" id="save" hidden>Save this test</button><button type="button" class="ghost" id="copy">Copy readout</button><button type="button" class="ghost" id="link">Copy link</button></div>
+    <div id="curve" class="curve"></div>
   </section>
+</div>
 
-  <form id="form" novalidate>
-    <div class="presets"><span id="pre-l">Try a sample test (invented numbers)</span>
-      <div role="group" aria-labelledby="pre-l" id="presets"></div></div>
-    <fieldset><legend>What happened</legend>
-      <div class="arm"><b>A, current</b><label>Users<input name="nA" type="number" min="1"></label><label>Converted<input name="cA" type="number" min="1"></label></div>
-      <div class="arm"><b>B, new</b><label>Users<input name="nB" type="number" min="1"></label><label>Converted<input name="cB" type="number" min="1"></label></div>
-    </fieldset>
-    <fieldset><legend>What you planned</legend>
-      <div class="grid">
-        <label>Expected rate for A, %<input name="baseline" type="number" min="0.01" step="any"></label>
-        <label>Smallest lift worth having, %<input name="lift" type="number" min="0.1" step="any"></label>
-        <label>Users sent to B, %<input name="splitB" type="number" min="1" max="99" step="any"></label>
-        <label>Times you checked for a winner<input name="looks" type="number" min="1" max="10"></label>
-      </div>
-      <label>Your past tests that truly worked, %<input name="success" type="number" min="1" max="90" step="any"></label>
-      <p class="hint">Not sure? Kohavi’s published figures run from 8% at Airbnb Search to 33% at Microsoft.</p>
-    </fieldset>
-    <p id="error" class="error" role="alert"></p>
-    <div class="actions"><button type="button" class="primary" id="copy">Copy readout</button><button type="button" id="link">Copy link to this result</button></div>
-    <p id="toast" role="status"></p>
-  </form>
-
-  <section class="detail">
-    <h2>Where the real lift could be</h2>
-    <div id="chart"></div>
-    <h2>What was checked</h2>
-    <dl id="checks"></dl>
-    <div id="risk-block">
-      <h2>How likely is a false alarm?</h2>
-      <p>It depends on how often your ideas work, which you can only estimate. For a winning result from a test this size:</p>
-      <table id="risk"></table>
-    </div>
-    <details><summary>How each check works</summary>
-      <ul>
-        <li><b>Split:</b> a chi-square test against the split you planned. Below p = 0.0005, <a href="https://www.microsoft.com/en-us/research/articles/diagnosing-sample-ratio-mismatch-in-a-b-testing/">Microsoft’s cut-off</a>, the result is not used.</li>
-        <li><b>Repeated checking:</b> Pocock limits, which keep the overall false alarm rate at 5% for evenly spaced checks. The range shown uses the same limit.</li>
-        <li><b>Test size:</b> the chance of detecting the lift you planned for, never the lift you observed.</li>
-        <li><b>False alarms:</b> the false positive risk formula used by Kohavi. It has <a href="https://blog.analytics-toolkit.com/2023/false-positive-risk-in-a-b-testing/">published critics</a>, mainly because the success rate is a guess. That is why the table shows several.</li>
-      </ul>
-    </details>
-    <details><summary>What this cannot tell you</summary>
-      <ul>
-        <li>It covers two variants and one yes-or-no metric. It does not handle revenue per user or several metrics at once.</li>
-        <li>It assumes each user is counted once. Counting sessions or page views makes results look surer than they are.</li>
-        <li>It cannot see novelty effects or harm to other metrics.</li>
-        <li>The 20% false alarm limit for shipping is this tool’s own choice.</li>
-      </ul>
-    </details>
+<main id="bench">
+  <section class="panel inputs" aria-labelledby="in-h">
+    <h2 id="in-h">The numbers</h2>
+    <div class="chips" role="group" aria-label="Sample tests" id="samples"></div>
+    <p class="hint">These samples are invented. Change anything and the answer updates.</p>
+    <div id="arms"></div>
+    <h3>What you planned</h3>
+    <div id="planned"></div>
   </section>
+  <div class="right">
+    <section class="panel" aria-labelledby="ch-h"><h2 id="ch-h">Four checks</h2><ul id="checks" class="checks"></ul></section>
+    <section class="panel whatif" aria-labelledby="wi-h">
+      <h2 id="wi-h">What if you had more users?</h2>
+      <div id="more"></div><p id="more-text"></p>
+    </section>
+    <section class="panel" aria-labelledby="mo-h">
+      <h2 id="mo-h">1,000 ideas tested like this one</h2>
+      <p id="mosaic-text"></p>
+      <canvas id="mosaic" role="img"></canvas>
+      <ul id="mosaic-key" class="key"></ul>
+    </section>
+  </div>
 </main>
-<footer><p>Built by Kumar Shubham with AI coding assistance. Your numbers stay in this browser unless you share a link. <a href="https://github.com/Sh8ubham/second-look">Code, product brief and decision log</a></p></footer>
+
+<main id="mine" hidden>
+  <section class="mine-head"><h1 id="mine-h">My tests</h1><p id="mine-sub"></p></section>
+  <div id="mine-list"></div>
+  <div id="mine-tools"></div>
+</main>
+
+<section class="notes">
+  <details><summary>How each check works</summary><ul>
+    <li><b>Split:</b> a chi-square test against the split you planned. Below p = 0.0005, <a href="https://www.microsoft.com/en-us/research/articles/diagnosing-sample-ratio-mismatch-in-a-b-testing/">Microsoft’s cut-off</a>, the result is not used.</li>
+    <li><b>Chance:</b> a two-sided test with Pocock limits, which keep the overall false alarm rate at 5% when you check several times at even intervals.</li>
+    <li><b>Size:</b> the chance of detecting the lift you planned for, never the lift you observed.</li>
+    <li><b>False alarms:</b> the false positive risk formula used by Kohavi. It has <a href="https://blog.analytics-toolkit.com/2023/false-positive-risk-in-a-b-testing/">published critics</a>, mainly because the share of ideas that work is a guess.</li></ul></details>
+  <details><summary>What this cannot tell you</summary><ul>
+    <li>It covers two versions and one yes-or-no metric, not revenue per user or several metrics at once.</li>
+    <li>It assumes each user is counted once. Counting visits or page views makes results look surer than they are.</li>
+    <li>It cannot see novelty effects or harm to other metrics.</li>
+    <li>The 20% false alarm limit for shipping is this tool’s own choice.</li></ul></details>
+</section>
+<footer><p>Built by Kumar Shubham with AI coding assistance. Nothing you type leaves your browser unless you save it. <a href="/privacy">Privacy</a> <a href="https://github.com/Sh8ubham/second-look">Code and product notes</a></p></footer>
+
+<dialog id="wizard" aria-labelledby="wz-h">
+  <form method="dialog" novalidate>
+    <div class="dlg-top"><h2 id="wz-h"></h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+    <progress id="wz-bar" max="3" value="1" aria-label="Step"></progress>
+    <div id="wz-body"></div>
+    <p id="wz-err" class="field-error" role="alert"></p>
+    <div class="dlg-end"><button type="button" class="plain" id="wz-back">Back</button><button type="submit" class="ink" id="wz-next">Next</button></div>
+  </form>
+</dialog>
+<dialog id="join" aria-labelledby="jn-h">
+  <form method="dialog" novalidate id="join-form">
+    <div class="dlg-top"><h2 id="jn-h">Save your tests</h2><button type="button" class="x" data-close aria-label="Close">×</button></div>
+    <p>You get a private link instead of a password. Open it on any device to see your tests.</p>
+    <label>Nickname<input name="nickname" type="text" maxlength="40" autocomplete="nickname"></label>
+    <label>What you do<select name="role"><option value="">Choose one</option><option value="product">Product</option><option value="growth">Growth or marketing</option><option value="data">Data or research</option><option value="engineering">Engineering</option><option value="founder">Founder</option><option value="student">Student</option><option value="other">Something else</option></select></label>
+    <label class="trap" aria-hidden="true">Website<input name="website" type="text" tabindex="-1" autocomplete="off"></label>
+    <label class="tick"><input name="consent" type="checkbox"><span>Store my nickname and the tests I save, so I can come back to them. I can delete it all at any time. <a href="/privacy" target="_blank" rel="noopener">Privacy</a></span></label>
+    <label class="tick"><input name="adult" type="checkbox"><span>I’m 18 or older, and I’m allowed to share these numbers.</span></label>
+    <h3>Optional: help improve this</h3>
+    <label class="tick"><input name="study" type="checkbox"><span>Kumar Shubham, who built this, can read my saved tests to learn how people use it.</span></label>
+    <label>Email or LinkedIn<input name="contact" type="text" maxlength="120"></label>
+    <label class="tick"><input name="contactOk" type="checkbox"><span>Kumar Shubham can contact me there about my experience.</span></label>
+    <p id="join-err" class="field-error" role="alert"></p>
+    <div class="dlg-end"><button type="button" class="plain" data-close>Not now</button><button type="submit" class="ink" id="join-go">Save this test</button></div>
+  </form>
+</dialog>
+<dialog id="keep" aria-labelledby="kp-h"><form method="dialog"><h2 id="kp-h">Saved. Keep this link safe</h2><p>It is the only way back to your tests from another device. Anyone who has it can open them, and it can’t be recovered if you lose it.</p><input id="keep-link" type="text" readonly aria-label="Your private link"><div class="dlg-end"><button type="submit" class="plain">Done</button><button type="button" class="ink" id="keep-copy">Copy private link</button></div></form></dialog>
+<dialog id="sure" aria-labelledby="su-h"><form method="dialog"><h2 id="su-h"></h2><p id="su-p"></p><div class="dlg-end"><button type="button" class="plain" data-close>Cancel</button><button type="button" class="red" id="su-go"></button></div></form></dialog>
+<div id="toast" role="status"></div><div id="spoken" class="sr" role="status"></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>

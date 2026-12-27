@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Beta results: Second Look</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="style.css">
+<style>.funnel{display:grid;gap:8px;margin:18px 0}.funnel div{display:grid;grid-template-columns:200px 1fr;gap:14px;align-items:center}.funnel i{display:block;height:34px;border-radius:8px;background:var(--blue);color:#fff;font-style:normal;font-weight:800;padding:4px 10px;min-width:40px;width:var(--w)}.page{max-width:900px}</style></head>
+<body><div class="page"><h1>Beta results</h1>
+<form id="f"><label>Owner key<input id="k" type="password" autocomplete="current-password" style="width:100%;font:inherit;padding:10px;border:2px solid #8a85c4;border-radius:10px;margin:4px 0 12px"></label><button class="ink">Show results</button><p id="e" class="field-error" role="alert"></p></form><div id="out"></div></div>
+<script type="module">
+import { el } from './controls.js';
+const $ = (id) => document.getElementById(id);
+$('f').addEventListener('submit', async (ev) => {
+  ev.preventDefault(); $('e').textContent = '';
+  const r = await fetch('/api/owner', { headers: { Authorization: `Bearer ${$('k').value}` } }).catch(() => null), d = await r?.json().catch(() => null);
+  if (!r?.ok) { $('e').textContent = d?.error ?? 'The results could not be loaded. Try again.'; return; }
+  $('f').hidden = true;
+  const words = (o) => Object.entries(o).map(([k, v]) => `${k} ${v}`).join(', ') || 'none yet';
+  $('out').replaceChildren(el('div', { class: 'funnel' }, ...[['Saved a real test', d.withTest], ['Saved two or more', d.withTwo], ['Changed something on another day', d.cameBack], ['Gave feedback', d.gaveFeedback]].map(([n, v]) => el('div', {}, el('span', {}, n), el('i', { style: `--w:${d.people ? (v / d.people) * 100 : 0}%` }, String(v))))),
+    el('p', {}, `${d.saved} people saved tests. ${d.people} agreed to be studied, and they saved ${d.tests}. The check went against the person’s plan on ${d.changed}. Outcomes were logged for ${d.outcomes}.`), el('p', {}, `Useful: ${words(d.useful)}. Roles: ${words(d.roles)}. Answers: ${words(d.verdicts)}.`), el('p', { class: 'hint' }, 'The bars and lists cover only people who agreed. They include your own workspace if you ticked that box. “Active” means they changed something that day. Visitors who never saved are not counted.'),
+    ...d.list.map((w) => el('div', { class: 'panel', style: 'margin-top:14px' }, el('h2', {}, `${w.nickname}, ${w.role}`), el('p', {}, `Joined ${w.created.slice(0, 10)}. Active on ${w.days} ${w.days === 1 ? 'day' : 'days'}.${w.contact ? ` Contact: ${w.contact}` : ''}`), ...w.tests.map((t) => el('p', {}, `${t.name}: planned ${t.before}, answer ${t.verdict}, did ${t.outcome ?? 'not say'}`)), ...w.feedback.map((f) => el('p', {}, `Feedback (${f.useful ?? 'no rating'}): ${f.text || 'no comment'}`)))));
+});
+</script></body></html>

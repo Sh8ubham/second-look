@@ -14,15 +14,22 @@ Testing tools show a lift and a p-value. The checks that decide whether those ca
 A PM can tell in under two minutes whether to ship, rerun, drop or investigate, and can explain why to their team.
 
 ## In scope
-Two variants, one conversion metric, four checks, one recommendation, and a readout to share.
+Two variants, one conversion metric, four checks, one recommendation, and a readout to share. People can save their own tests, log what they did and send feedback.
 
 ## Out of scope
-Running tests, revenue metrics, more than two variants, and Bayesian analysis.
+Running tests, team accounts, revenue metrics, more than two variants, and Bayesian analysis.
 
 ## How success would be measured (nothing measured yet)
-- **Main measure:** share of visitors with their own numbers who copy a readout
+- **Main measure:** how many people save a real test, and in how many the answer went against what they were about to do
+- **Return:** people who save a second test. Visitors who never save are not tracked, so there is no conversion rate
 - **Understanding:** in user tests, people can say in their own words why the first sample is not a win
 - **Guardrail:** nobody reports "Ship it" for a test with a broken split
 
 ## Riskiest assumption
 That people know, and will admit, how many times they checked the result.
+
+## Beta plan
+1. Watch 5 people check a real past test, and fix what confuses them
+2. Watch 5 more
+3. Open it to at most 50 people through personal messages and one community post
+4. Report counts, not percentages, while numbers are this small

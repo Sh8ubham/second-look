@@ -1,7 +1,16 @@
 {
   "name": "second-look",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
   "type": "module",
-  "scripts": { "test": "node --test" }
+  "scripts": {
+    "dev": "node dev.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@vercel/blob": "^3.0.1"
+  },
+  "engines": {
+    "node": ">=20.11"
+  }
 }

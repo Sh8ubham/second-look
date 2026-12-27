@@ -75,3 +75,39 @@ export function review({ nA, cA, nB, cB, splitB, baseline, lift, looks, success 
   else r.verdict = 'unclear';
   return r;
 }
+
+export const FIELDS = ['nA', 'cA', 'nB', 'cB', 'baseline', 'lift', 'splitB', 'looks', 'success'];
+
+// Checks raw form values (percentages as typed). Used by the page and by the server.
+// Returns null, or the field to fix and what to do about it.
+export function problem(s) {
+  const bad = (field, message) => ({ field, message });
+  const max = 1e9;
+  for (const [n, c, v] of [['nA', 'cA', 'A'], ['nB', 'cB', 'B']]) {
+    if (!Number.isInteger(s[n]) || s[n] < 2 || s[n] > max) return bad(n, `Enter how many users saw ${v}, as a whole number.`);
+    if (!Number.isInteger(s[c]) || s[c] < 1 || s[c] >= s[n]) return bad(c, `Conversions for ${v} should be at least 1 and fewer than its ${s[n].toLocaleString('en-IN')} users.`);
+  }
+  if (!(s.baseline > 0 && s.baseline < 100)) return bad('baseline', 'Expected rate for A should be between 0% and 100%.');
+  if (!(s.lift > 0 && s.lift <= 10000)) return bad('lift', 'Smallest lift worth having should be above 0%.');
+  if (s.baseline * (1 + s.lift / 100) >= 100) return bad('lift', 'That lift would push B past 100%. Use a smaller one.');
+  if (!(s.splitB >= 1 && s.splitB <= 99)) return bad('splitB', 'Users sent to B should be between 1% and 99%.');
+  if (!Number.isInteger(s.looks) || s.looks < 1 || s.looks > 10) return bad('looks', 'Enter 1 to 10 checks. If you checked more often, use 10.');
+  if (!(s.success >= 1 && s.success <= 90)) return bad('success', 'Share of ideas that work should be between 1% and 90%.');
+  return null;
+}
+
+export const reviewForm = (s) => review({ ...s, splitB: s.splitB / 100, baseline: s.baseline / 100, lift: s.lift / 100, success: s.success / 100 });
+
+// Reads numbers pasted from a dashboard or sheet: users and conversions for A, then B.
+// Ignores percentages and thousands separators.
+export function parsePaste(text) {
+  const clean = text.replace(/[-+]?\d[\d.,]*\s*%/g, ' ').replace(/(\d)[,\u00a0\u202f](?=\d)/g, '$1');
+  const nums = (clean.match(/(?<![\w.])\d+(?![\w.]*[a-z\d])/gi) ?? []).map(Number).filter((n) => n >= 1);
+  if (nums.length !== 4) return null;
+  const pair = (x, y) => (x > y ? [x, y] : [y, x]);
+  const [nA, cA] = pair(nums[0], nums[1]), [nB, cB] = pair(nums[2], nums[3]);
+  return nA > cA && nB > cB ? { nA, cA, nB, cB } : null;
+}
+
+// Did the check disagree with what the person was about to do?
+export const changedMind = (before, verdict) => (before === 'ship' && verdict !== 'ship') || (before === 'drop' && ['ship', 'replicate', 'unclear', 'broken', 'peeked'].includes(verdict));
