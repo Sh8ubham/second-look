@@ -35,7 +35,8 @@ async function open(store, token) {
 }
 // Read, change, write. If another tab wrote first, start again from its version.
 async function change(store, token, edit) {
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 6; i++) {
+    if (i) await new Promise((r) => setTimeout(r, Math.random() * 150 * i)); // let the other write finish
     const f = await open(store, token);
     edit(f.data);
     const today = day(new Date().toISOString());

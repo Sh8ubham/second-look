@@ -6,9 +6,11 @@ export const KEEP_DAYS = 90; // counted from the last change; storage then delet
 
 export const blobStore = {
   async read(path) {
-    const r = await get(path, { access: 'private', useCache: false });
+    // Files over about 1 KB come back compressed with a different etag, which makes every later
+    // update look like a clash. Ask for the plain file so the etag matches the stored one.
+    const r = await get(path, { access: 'private', useCache: false, headers: { 'Accept-Encoding': 'identity' } });
     if (!r || r.statusCode !== 200) return null;
-    return { data: JSON.parse(await new Response(r.stream).text()), etag: r.blob.etag };
+    return { data: JSON.parse(await new Response(r.stream).text()), etag: r.blob.etag.replace(/^W\//, '') };
   },
   // Pass the etag from read() to update. Without it, the file must not exist yet.
   async write(path, data, etag) {
